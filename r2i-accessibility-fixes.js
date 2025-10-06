@@ -267,13 +267,7 @@
         setTimeout(function() {
             fixMailtoLinks();
         }, 5000);
-        
-        
-        // ==================================================================
-        // Console log for debugging (remove in production if needed)
-        // ==================================================================
-        
-        console.log('R2I Accessibility Fixes loaded and applied');
+    
         
     });
     
