@@ -85,14 +85,20 @@
         // FIX #2: Add "opens in new tab" notification (Score 50% → 100%)
         // ==================================================================
         
-        // Fix mailto links that open in new window
-        $('a[href^="mailto:"][target="_blank"]').each(function() {
-            var $link = $(this);
-            var currentLabel = $link.attr('aria-label') || $link.text().trim();
-            if (currentLabel && currentLabel.indexOf('opens') === -1) {
-                $link.attr('aria-label', currentLabel + ' (opens in email client)');
-            }
-        });
+        // Fix mailto links that open in new window/tab
+        function fixMailtoLinks() {
+            $('a[href^="mailto:"][target="_blank"]').each(function() {
+                var $link = $(this);
+                var href = $link.attr('href');
+                var email = href.replace('mailto:', '');
+                
+                // Always set a proper aria-label that explicitly mentions new tab/window
+                $link.attr('aria-label', 'Send email to ' + email + ' (opens in new tab)');
+            });
+        }
+        
+        // Run immediately
+        fixMailtoLinks();
         
         // Fix external links opening in new tab
         $('a[href*="cciarts.org"][target="_blank"]').each(function() {
@@ -211,10 +217,64 @@
         
         
         // ==================================================================
+        // Mutation Observer for dynamically added elements
+        // ==================================================================
+        
+        // Create a mutation observer to watch for new elements
+        var observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.type === 'childList') {
+                    mutation.addedNodes.forEach(function(node) {
+                        if (node.nodeType === 1) { // Element node
+                            var $node = $(node);
+                            
+                            // Check if the added node or its children contain mailto links
+                            var $mailtoLinks = $node.find('a[href^="mailto:"][target="_blank"]');
+                            if ($node.is('a[href^="mailto:"][target="_blank"]')) {
+                                $mailtoLinks = $mailtoLinks.add($node);
+                            }
+                            
+                            // Fix any mailto links found
+                            $mailtoLinks.each(function() {
+                                var $link = $(this);
+                                var href = $link.attr('href');
+                                var email = href.replace('mailto:', '');
+                                $link.attr('aria-label', 'Send email to ' + email + ' (opens in new tab)');
+                            });
+                        }
+                    });
+                }
+            });
+        });
+        
+        // Start observing
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+        
+        
+        // ==================================================================
+        // Delayed execution for late-loading elements
+        // ==================================================================
+        
+        // Run fixes again after a delay to catch late-loading elements
+        setTimeout(function() {
+            fixMailtoLinks();
+        }, 2000);
+        
+        // Run fixes again after an even longer delay
+        setTimeout(function() {
+            fixMailtoLinks();
+        }, 5000);
+        
+        
+        // ==================================================================
         // Console log for debugging (remove in production if needed)
         // ==================================================================
         
-        console.log('R2I Accessibility Fixes: All fixes applied successfully');
+        console.log('R2I Accessibility Fixes loaded and applied');
+        
     });
     
 })(jQuery);
